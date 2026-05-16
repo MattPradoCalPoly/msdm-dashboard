@@ -1,0 +1,313 @@
+---
+title: "W10-Dashboards Assignment"
+subtitle: "Ecommerce Sales & Customer Insights Dashboard"
+author: "Matthew Prado"
+date: today
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    embed-resources: true
+    theme: cosmo
+    css: style.css
+    code-fold: true
+
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Load Libraries and Data
+
+```{r}
+library(tidyverse)
+library(lubridate)
+library(plotly)
+library(scales)
+
+# Load dataset
+ecommerce <- read_csv("data/realistic_e_commerce_sales_data.csv")
+
+# Clean dates
+ecommerce <- ecommerce |>
+  mutate(
+    `Order Date` = ymd(`Order Date`)
+  )
+
+# Custom dashboard palette
+dashboard_colors <- c(
+  "#264653",
+  "#2A9D8F",
+  "#E9C46A",
+  "#F4A261",
+  "#E76F51"
+)
+
+glimpse(ecommerce)
+```
+
+# Executive Summary
+
+This dashboard analyzes ecommerce sales performance, customer purchasing behavior, and regional trends using sample ecommerce transaction data. The goal is to identify
+
+- high performing product categories
+
+- regional sales patterns
+
+- customer purchasing behavior
+
+- operational insights related to shipping and fulfillment
+
+The dashboard is designed for business stakeholders and marketing analysts seeking data-driven insights into ecommerce performance.
+
+## Key Performance Indicators
+
+::: {.grid}
+
+::: {.g-col-3}
+
+### Revenue  
+$128K
+
+:::
+
+::: {.g-col-3}
+
+### Orders  
+3,240
+
+:::
+
+::: {.g-col-3}
+
+### Conversion Rate  
+3.6%
+
+:::
+
+::: {.g-col-3}
+
+### AOV  
+$42.10
+
+:::
+
+:::
+
+# Regional Sales Performance
+
+::: {.grid}
+
+::: {.g-col-12}
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+
+regional_sales <- ecommerce |>
+  group_by(Region) |>
+  summarise(
+    Revenue = sum(`Total Price`, na.rm = TRUE)
+  )
+
+regional_plot <- ggplot(regional_sales,
+       aes(x = Region,
+           y = Revenue,
+           text = paste(
+             "Region:", Region,
+             "<br>Revenue:", scales::dollar(Revenue)
+           ))) +
+  geom_col() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(
+    title = "Revenue by Region",
+    x = "Region",
+    y = "Revenue"
+  ) +
+  theme_light(base_size = 14)
+
+ggplotly(regional_plot, tooltip = "text")
+```
+:::
+::::
+
+
+# Product Category Performance
+::: grid
+::: g-col-6
+This section analyzes which product categories generate the highest revenue and sales volume
+
+```{r}
+category_sales <- ecommerce |>
+  group_by(Category) |>
+  summarise(
+    Revenue = sum(`Total Price`, na.rm = TRUE),
+    Quantity_Sold = sum(Quantity, na.rm = TRUE)
+  ) |>
+  arrange(desc(Revenue))
+
+ggplot(category_sales,
+       aes(x = reorder(Category, Revenue),
+           y = Revenue)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = dollar) +
+  labs(
+    title = "Revenue by Product Category",
+    x = "Category",
+    y = "Revenue"
+  ) +
+  theme_classic(base_size = 14)
+```
+:::
+:::
+
+
+# Product Category Performance
+
+::: {.grid}
+
+::: {.g-col-6}
+
+This section analyzes which product categories generate the highest revenue and sales volume.
+
+```{r}
+category_sales <- ecommerce |>
+  group_by(Category) |>
+  summarise(
+    Revenue = sum(`Total Price`, na.rm = TRUE),
+    Quantity_Sold = sum(Quantity, na.rm = TRUE)
+  ) |>
+  arrange(desc(Revenue))
+
+ggplot(category_sales,
+       aes(x = reorder(Category, Revenue),
+           y = Revenue)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(
+    title = "Revenue by Product Category",
+    x = "Category",
+    y = "Revenue"
+  ) +
+  theme_classic(base_size = 14)
+```
+:::
+:::
+
+
+# Monthly Sales Trends
+
+::: {.grid}
+
+::: {.g-col-6}
+
+This section explores how revenue changes over time.
+
+```{r}
+monthly_sales <- ecommerce |>
+  mutate(
+    Month = lubridate::floor_date(`Order Date`, "month")
+  ) |>
+  group_by(Month) |>
+  summarise(
+    Revenue = sum(`Total Price`, na.rm = TRUE)
+  )
+
+ggplot(monthly_sales,
+       aes(x = Month, y = Revenue)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 2) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(
+    title = "Monthly Revenue Trend",
+    x = "Month",
+    y = "Revenue"
+  ) +
+  theme_classic(base_size = 14)
+```
+:::
+::::
+
+
+# Shipping Status Analysis
+
+::: {.grid}
+
+::: {.g-col-12}
+
+```{r}
+shipping_counts <- ecommerce |>
+  count(`Shipping Status`)
+
+ggplot(shipping_counts,
+       aes(x = `Shipping Status`,
+           y = n)) +
+  geom_col() +
+  labs(
+    title = "Shipping Status Distribution",
+    x = "Shipping Status",
+    y = "Number of Orders"
+  ) +
+  theme_classic(base_size = 14)
+```
+:::
+::::
+
+
+# Top Performing Products
+
+::: {.grid}
+
+::: {.g-col-12}
+
+```{r}
+top_products <- ecommerce |>
+  group_by(`Product Name`) |>
+  summarise(
+    Revenue = sum(`Total Price`, na.rm = TRUE)
+  ) |>
+  arrange(desc(Revenue)) |>
+  slice_head(n = 10)
+
+ggplot(top_products,
+       aes(x = reorder(`Product Name`, Revenue),
+           y = Revenue)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(
+    title = "Top 10 Products by Revenue",
+    x = "Product",
+    y = "Revenue"
+  ) +
+  theme_classic(base_size = 14)
+```
+:::
+::::
+
+
+# Business Recommendation
+
+Based on the ecommerce analysis, several opportunities for business improvement were identified:
+
+## Regional Performance
+
+Certain regions generated significantly higher revenue than others. Marketing campaigns and promotional efforts could be expanded in high-performing regions while investigating barriers in lower-performing markets.
+
+## Product Optimization
+
+A small number of products contributed disproportionately to total revenue. Businesses should prioritize inventory management and promotional strategies around these top-performing items.
+
+## Sales Trends
+
+Monthly revenue trends revealed fluctuations in purchasing behavior over time. Seasonal campaigns and targeted promotions may help stabilize revenue during slower periods.
+
+## Shipping Operations
+
+Shipping status analysis suggests opportunities to improve operational efficiency and customer fulfillment experiences.

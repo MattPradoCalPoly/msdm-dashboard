@@ -1,0 +1,10 @@
+name: msdm-project
+title:
+username: 8igsci-mattpradocalpoly
+account: 8igsci-mattpradocalpoly
+server: shinyapps.io
+hostUrl: https://api.shinyapps.io/v1
+appId: 17369289
+bundleId: 12000508
+url: https://8igsci-mattpradocalpoly.shinyapps.io/msdm-project/
+version: 1
