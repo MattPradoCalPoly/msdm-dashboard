@@ -178,7 +178,7 @@ The top 10 products by revenue contributed disproportionately to overall sales. 
 
 ## Published Dashboard
 
-👉 **[View the live static dashboard here](https://MattPradoCalPoly.github.io/msdm-dashboard/)**
+👉 **[View the live static dashboard here](https://mattpradocalpoly.github.io/dashboard-redo/)**
 
 ---
 
