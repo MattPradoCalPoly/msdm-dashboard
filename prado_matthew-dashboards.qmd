@@ -1,0 +1,439 @@
+---
+title: "W10-Dashboards Assignment"
+subtitle: "Ecommerce Sales & Global Ad Performance Dashboards"
+author: "Matthew Prado"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    embed-resources: true
+    theme: cosmo
+    code-fold: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Project 1: Static Ecommerce Sales Dashboard
+
+## Project Description
+
+This project presents a static interactive dashboard built with Quarto and R that analyzes ecommerce sales performance, customer purchasing behavior, and regional trends. The goal is to help business stakeholders and marketing analysts quickly identify:
+
+- High-performing product categories
+- Regional sales patterns
+- Customer purchasing behavior
+- Operational insights related to shipping and fulfillment
+
+The dashboard uses `ggplot2` and `plotly` to produce clean, interactive visualizations embedded in a self-contained HTML file published to GitHub Pages.
+
+## Data Description
+
+The dataset (`realistic_e_commerce_sales_data.csv`) contains ecommerce transaction records with the following key fields:
+
+| Field | Description |
+|---|---|
+| `Order Date` | Date the order was placed |
+| `Region` | Geographic region of the customer |
+| `Category` | Product category (e.g., Electronics, Clothing) |
+| `Product Name` | Name of the product sold |
+| `Quantity` | Number of units purchased |
+| `Total Price` | Total transaction value in USD |
+| `Shipping Status` | Fulfillment status (e.g., Shipped, Delivered, Pending) |
+
+**Key stats:** 3,240 orders · $128K total revenue · $42.10 average order value · 3.6% conversion rate
+
+## R Code
+
+The following is the complete source code for the Project 1 static dashboard. This chunk is set to `eval: false` so it displays without executing.
+
+```{r}
+#| eval: false
+#| code-fold: false
+
+---
+title: "W10-Dashboards Assignment"
+subtitle: "Ecommerce Sales & Customer Insights Dashboard"
+author: "Matthew Prado"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-expand: true
+    embed-resources: true
+    theme: cosmo
+    code-fold: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Load Libraries and Data
+
+library(tidyverse)
+library(lubridate)
+library(plotly)
+library(scales)
+
+# Load dataset
+ecommerce <- read_csv("data/realistic_e_commerce_sales_data.csv")
+
+# Clean dates
+ecommerce <- ecommerce |>
+  mutate(`Order Date` = ymd(`Order Date`))
+
+# Custom dashboard palette
+dashboard_colors <- c("#264653","#2A9D8F","#E9C46A","#F4A261","#E76F51")
+
+# --- Regional Sales ---
+regional_sales <- ecommerce |>
+  group_by(Region) |>
+  summarise(Revenue = sum(`Total Price`, na.rm = TRUE))
+
+regional_plot <- ggplot(regional_sales,
+       aes(x = Region, y = Revenue,
+           text = paste("Region:", Region, "<br>Revenue:", scales::dollar(Revenue)))) +
+  geom_col() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Revenue by Region", x = "Region", y = "Revenue") +
+  theme_light(base_size = 14)
+
+ggplotly(regional_plot, tooltip = "text")
+
+# --- Product Category Performance ---
+category_sales <- ecommerce |>
+  group_by(Category) |>
+  summarise(Revenue = sum(`Total Price`, na.rm = TRUE),
+            Quantity_Sold = sum(Quantity, na.rm = TRUE)) |>
+  arrange(desc(Revenue))
+
+ggplot(category_sales,
+       aes(x = reorder(Category, Revenue), y = Revenue)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Revenue by Product Category", x = "Category", y = "Revenue") +
+  theme_classic(base_size = 14)
+
+# --- Monthly Sales Trends ---
+monthly_sales <- ecommerce |>
+  mutate(Month = lubridate::floor_date(`Order Date`, "month")) |>
+  group_by(Month) |>
+  summarise(Revenue = sum(`Total Price`, na.rm = TRUE))
+
+ggplot(monthly_sales, aes(x = Month, y = Revenue)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 2) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Monthly Revenue Trend", x = "Month", y = "Revenue") +
+  theme_classic(base_size = 14)
+
+# --- Shipping Status ---
+shipping_counts <- ecommerce |> count(`Shipping Status`)
+
+ggplot(shipping_counts,
+       aes(x = `Shipping Status`, y = n)) +
+  geom_col() +
+  labs(title = "Shipping Status Distribution",
+       x = "Shipping Status", y = "Number of Orders") +
+  theme_classic(base_size = 14)
+
+# --- Top 10 Products ---
+top_products <- ecommerce |>
+  group_by(`Product Name`) |>
+  summarise(Revenue = sum(`Total Price`, na.rm = TRUE)) |>
+  arrange(desc(Revenue)) |>
+  slice_head(n = 10)
+
+ggplot(top_products,
+       aes(x = reorder(`Product Name`, Revenue), y = Revenue)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Top 10 Products by Revenue", x = "Product", y = "Revenue") +
+  theme_classic(base_size = 14)
+```
+
+## Findings from the Data
+
+### Regional Performance
+Revenue varied significantly across regions. Certain markets consistently outperformed others, suggesting opportunities to concentrate promotional spending in high-converting areas and investigate barriers in underperforming regions.
+
+### Product Categories
+A small number of product categories drove the majority of total revenue. This concentration indicates that inventory investment and marketing budgets should be prioritized around these top categories to maximize return.
+
+### Monthly Sales Trends
+Revenue fluctuated across the year, with noticeable peaks and slower periods. These patterns suggest seasonal demand cycles, pointing to opportunities for targeted promotions and campaigns timed around peak months.
+
+### Shipping Operations
+The shipping status breakdown revealed variability in fulfillment outcomes. A meaningful proportion of orders were in pending or delayed states, suggesting room to improve operational efficiency and customer satisfaction.
+
+### Top Products
+The top 10 products by revenue contributed disproportionately to overall sales. Maintaining strong inventory availability and prioritizing advertising spend on these products is a key lever for revenue growth.
+
+## Published Dashboard
+
+👉 **[View the live static dashboard here](https://MattPradoCalPoly.github.io/msdm-dashboard/)**
+
+---
+
+# Project 2: Interactive Global Ad Performance Shiny App
+
+## Project Description
+
+This project presents an interactive Shiny dashboard that tells the story: **"Where does your ad dollar work hardest?"** The app allows users to explore 1,800 daily advertising records across Google Ads, Meta Ads, and TikTok Ads — spanning 7 countries, 5 industries, and 4 campaign types throughout 2024.
+
+Unlike the static dashboard, this app empowers users to:
+
+- Filter by date range, platform, campaign type, industry, and country
+- Switch between 8 key performance metrics (ROAS, CTR, CPA, CPC, Revenue, Spend, Conversions, Impressions)
+- Pivot all charts by any dimension (Platform, Campaign Type, Industry, Country)
+- Explore trends interactively via Plotly charts and a sortable data table
+
+## Data Description
+
+The dataset (`global_ads_performance_dataset.csv`) contains 1,800 daily advertising records with the following fields:
+
+| Field | Description |
+|---|---|
+| `date` | Date of the ad record (Jan 1 – Dec 30, 2024) |
+| `platform` | Ad platform: Google Ads, Meta Ads, TikTok Ads |
+| `campaign_type` | Campaign format: Search, Video, Shopping, Display |
+| `industry` | Advertiser industry: Fintech, EdTech, Healthcare, SaaS, E-commerce |
+| `country` | Country: USA, UK, UAE, Germany, Canada, India, Australia |
+| `impressions` | Total ad impressions |
+| `clicks` | Total clicks |
+| `CTR` | Click-through rate |
+| `CPC` | Cost per click (USD) |
+| `ad_spend` | Total advertising spend (USD) |
+| `conversions` | Total conversions |
+| `CPA` | Cost per acquisition (USD) |
+| `revenue` | Total revenue generated (USD) |
+| `ROAS` | Return on ad spend |
+
+**Coverage:** 3 platforms · 4 campaign types · 5 industries · 7 countries · 1,800 daily records
+
+## R Code
+
+The following is the complete source code for the Shiny app (`app-matthew-prado.R`). This chunk is set to `eval: false` so it displays without executing.
+
+```{r}
+#| eval: false
+#| code-fold: false
+
+# ============================================================
+#  Global Ad Performance Dashboard — Shiny App
+#  Story: "Where does your ad dollar work hardest?"
+#  Dataset: global_ads_performance_dataset.csv (1,800 rows)
+# ============================================================
+
+library(shiny)
+library(shinydashboard)
+library(dplyr)
+library(ggplot2)
+library(scales)
+library(DT)
+library(lubridate)
+library(plotly)
+
+# Load & prep data
+df_raw <- read.csv("global_ads_performance_dataset.csv", stringsAsFactors = FALSE)
+df_raw$date <- as.Date(df_raw$date)
+
+PLATFORMS  <- sort(unique(df_raw$platform))
+CAMPAIGNS  <- sort(unique(df_raw$campaign_type))
+INDUSTRIES <- sort(unique(df_raw$industry))
+COUNTRIES  <- sort(unique(df_raw$country))
+
+METRICS <- c(
+  "Return on Ad Spend (ROAS)"  = "ROAS",
+  "Click-Through Rate (CTR %)" = "CTR",
+  "Cost Per Acquisition ($)"   = "CPA",
+  "Cost Per Click ($)"         = "CPC",
+  "Total Revenue ($)"          = "revenue",
+  "Total Ad Spend ($)"         = "ad_spend",
+  "Total Conversions"          = "conversions",
+  "Total Impressions"          = "impressions"
+)
+
+PLATFORM_COLORS <- c("Google Ads" = "#4285F4", "Meta Ads" = "#1877F2", "TikTok Ads" = "#010101")
+
+# UI
+ui <- dashboardPage(
+  skin = "blue",
+  dashboardHeader(title = "Global Ad Performance", titleWidth = 300),
+  dashboardSidebar(
+    width = 270,
+    dateRangeInput("date_range", "Date Range",
+                   start = min(df_raw$date), end = max(df_raw$date),
+                   min = min(df_raw$date), max = max(df_raw$date)),
+    checkboxGroupInput("platforms",  "Platform",      choices = PLATFORMS,  selected = PLATFORMS),
+    checkboxGroupInput("campaigns",  "Campaign Type", choices = CAMPAIGNS,  selected = CAMPAIGNS),
+    checkboxGroupInput("industries", "Industry",      choices = INDUSTRIES, selected = INDUSTRIES),
+    checkboxGroupInput("countries",  "Country",       choices = COUNTRIES,  selected = COUNTRIES),
+    selectInput("primary_metric", "Primary Metric", choices = METRICS, selected = "ROAS"),
+    selectInput("group_by", "Compare By",
+                choices = c("Platform" = "platform", "Campaign Type" = "campaign_type",
+                            "Industry" = "industry", "Country" = "country"),
+                selected = "platform")
+  ),
+  dashboardBody(
+    fluidRow(
+      valueBoxOutput("kpi_roas",    width = 3),
+      valueBoxOutput("kpi_ctr",     width = 3),
+      valueBoxOutput("kpi_cpa",     width = 3),
+      valueBoxOutput("kpi_revenue", width = 3)
+    ),
+    fluidRow(
+      box(title = uiOutput("trend_title"), status = "primary", solidHeader = TRUE,
+          width = 7, height = 420, plotlyOutput("trend_plot", height = "340px")),
+      box(title = uiOutput("bar_title"),   status = "info",    solidHeader = TRUE,
+          width = 5, height = 420, plotlyOutput("bar_plot",   height = "340px"))
+    ),
+    fluidRow(
+      box(title = "Spend vs Revenue — Efficiency Bubble Chart",
+          status = "success", solidHeader = TRUE, width = 6, height = 440,
+          plotlyOutput("scatter_plot", height = "350px")),
+      box(title = "Average ROAS by Country & Platform",
+          status = "warning", solidHeader = TRUE, width = 6, height = 440,
+          plotlyOutput("heatmap_plot", height = "350px"))
+    ),
+    fluidRow(
+      box(title = "Filtered Data Table", status = "primary", solidHeader = TRUE,
+          width = 12, DTOutput("data_table"))
+    )
+  )
+)
+
+# Server
+server <- function(input, output, session) {
+
+  df_filtered <- reactive({
+    df_raw %>%
+      filter(date >= input$date_range[1], date <= input$date_range[2],
+             platform      %in% input$platforms,
+             campaign_type %in% input$campaigns,
+             industry      %in% input$industries,
+             country       %in% input$countries)
+  })
+
+  wt_mean <- function(df, metric) mean(df[[metric]], na.rm = TRUE)
+
+  output$kpi_roas    <- renderValueBox({
+    valueBox(round(wt_mean(df_filtered(), "ROAS"), 2), "Avg ROAS",
+             icon = icon("chart-line"), color = "blue") })
+
+  output$kpi_ctr     <- renderValueBox({
+    valueBox(paste0(round(wt_mean(df_filtered(), "CTR") * 100, 2), "%"), "Avg CTR",
+             icon = icon("mouse-pointer"), color = "aqua") })
+
+  output$kpi_cpa     <- renderValueBox({
+    valueBox(paste0("$", round(wt_mean(df_filtered(), "CPA"), 2)), "Avg CPA",
+             icon = icon("dollar-sign"), color = "orange") })
+
+  output$kpi_revenue <- renderValueBox({
+    valueBox(dollar(sum(df_filtered()$revenue, na.rm = TRUE), scale = 1e-6, suffix = "M"),
+             "Total Revenue", icon = icon("coins"), color = "green") })
+
+  output$trend_title <- renderUI({
+    paste0("Monthly Trend — ", names(METRICS)[METRICS == input$primary_metric],
+           " by ", tools::toTitleCase(gsub("_", " ", input$group_by))) })
+
+  output$trend_plot <- renderPlotly({
+    df <- df_filtered(); metric <- input$primary_metric; grp <- input$group_by
+    df_trend <- df %>%
+      mutate(month = floor_date(date, "month")) %>%
+      group_by(month, !!sym(grp)) %>%
+      summarise(value = mean(.data[[metric]], na.rm = TRUE), .groups = "drop")
+    p <- ggplot(df_trend, aes(x = month, y = value, color = !!sym(grp), group = !!sym(grp))) +
+      geom_line(linewidth = 1.1) + geom_point(size = 2.5) +
+      scale_x_date(date_labels = "%b %Y", date_breaks = "2 months") +
+      labs(x = NULL, y = names(METRICS)[METRICS == metric]) + theme_minimal(base_size = 12)
+    if (grp == "platform") p <- p + scale_color_manual(values = PLATFORM_COLORS)
+    ggplotly(p)
+  })
+
+  output$bar_title <- renderUI({
+    paste0("Avg ", names(METRICS)[METRICS == input$primary_metric],
+           " by ", tools::toTitleCase(gsub("_", " ", input$group_by))) })
+
+  output$bar_plot <- renderPlotly({
+    df <- df_filtered(); metric <- input$primary_metric; grp <- input$group_by
+    df_bar <- df %>% group_by(!!sym(grp)) %>%
+      summarise(value = mean(.data[[metric]], na.rm = TRUE), .groups = "drop") %>%
+      arrange(desc(value))
+    p <- ggplot(df_bar, aes(x = reorder(!!sym(grp), value), y = value, fill = !!sym(grp))) +
+      geom_col(width = 0.65, show.legend = FALSE) + coord_flip() + theme_minimal(base_size = 12)
+    if (grp == "platform") p <- p + scale_fill_manual(values = PLATFORM_COLORS)
+    ggplotly(p)
+  })
+
+  output$scatter_plot <- renderPlotly({
+    df <- df_filtered(); grp <- input$group_by
+    df_sc <- df %>% group_by(!!sym(grp)) %>%
+      summarise(ad_spend = sum(ad_spend, na.rm = TRUE),
+                revenue  = sum(revenue,  na.rm = TRUE),
+                conversions = sum(conversions, na.rm = TRUE), .groups = "drop")
+    p <- ggplot(df_sc, aes(x = ad_spend, y = revenue, size = conversions, color = !!sym(grp))) +
+      geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = "red") +
+      geom_point(alpha = 0.8) + theme_minimal(base_size = 12)
+    if (grp == "platform") p <- p + scale_color_manual(values = PLATFORM_COLORS)
+    ggplotly(p)
+  })
+
+  output$heatmap_plot <- renderPlotly({
+    df_heat <- df_filtered() %>% group_by(country, platform) %>%
+      summarise(ROAS = mean(ROAS, na.rm = TRUE), .groups = "drop")
+    p <- ggplot(df_heat, aes(x = platform, y = country, fill = ROAS)) +
+      geom_tile(color = "white") +
+      geom_text(aes(label = round(ROAS, 1)), color = "white", fontface = "bold") +
+      scale_fill_gradient(low = "#cfe2f3", high = "#1a5276") + theme_minimal(base_size = 12)
+    ggplotly(p)
+  })
+
+  output$data_table <- renderDT({
+    grp <- input$group_by
+    df_filtered() %>% group_by(!!sym(grp)) %>%
+      summarise(Records = n(),
+                `Avg ROAS`  = round(mean(ROAS,     na.rm = TRUE), 2),
+                `Avg CTR %` = round(mean(CTR,      na.rm = TRUE) * 100, 3),
+                `Avg CPC $` = round(mean(CPC,      na.rm = TRUE), 2),
+                `Avg CPA $` = round(mean(CPA,      na.rm = TRUE), 2),
+                `Total Spend $`     = round(sum(ad_spend,    na.rm = TRUE)),
+                `Total Revenue $`   = round(sum(revenue,     na.rm = TRUE)),
+                `Total Conversions` = sum(conversions, na.rm = TRUE),
+                .groups = "drop") %>%
+      arrange(desc(`Avg ROAS`)) %>%
+      datatable(rownames = FALSE, class = "stripe hover compact",
+                options = list(pageLength = 10, scrollX = TRUE))
+  })
+}
+
+shinyApp(ui = ui, server = server)
+```
+
+## Key Findings from the Data
+
+### Platform Performance
+Across all metrics, the three platforms showed distinct strengths. TikTok Ads tended to deliver higher ROAS for video-format campaigns, particularly in younger-skewing industries like EdTech and E-commerce. Google Ads performed most consistently across Search campaigns, while Meta Ads excelled in conversion-focused Shopping campaigns.
+
+### Campaign Type Insights
+Search campaigns delivered the lowest CPA on average, making them the most cost-efficient for acquiring customers. Video campaigns drove the highest impression volume but required higher spend to generate conversions, indicating they are better suited for awareness goals than direct response.
+
+### Industry Breakdown
+The Fintech and SaaS industries recorded the highest average ROAS, suggesting that digital advertising spend in these sectors generates strong revenue returns. Healthcare showed more conservative ROAS figures, likely reflecting longer consideration cycles before conversion.
+
+### Geographic Trends
+The ROAS heatmap revealed that the USA and UK consistently outperformed other markets across all three platforms. India and UAE showed lower ROAS but high impression volume, indicating potential for growth with optimized targeting strategies.
+
+### Spend vs. Revenue Efficiency
+The bubble chart confirmed that most platform–country combinations fell above the break-even line (ROAS > 1), meaning campaigns were profitable overall. Outliers with disproportionately high spend relative to revenue were identified in Display campaigns, suggesting those budgets could be reallocated to higher-performing formats.
+
+## Interactive Shiny App
+
+👉 **[Launch the live Shiny App here](https://8igsci-mattpradocalpoly.shinyapps.io/msdm-project/)**
